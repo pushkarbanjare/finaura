@@ -1,32 +1,39 @@
-// ========== structure definition ==========
 type RateLimitEntry = {
   count: number;
   lastRequest: number;
 };
 
-// ========== in-memory storage ==========
+// in-memory storage
 const rateLimitMap = new Map<string, RateLimitEntry>();
 
 export function rateLimit(key: string, limit: number, windowMs: number) {
   const now = Date.now();
   const entry = rateLimitMap.get(key);
 
-  // ========== first request ==========
+  // first request
   if (!entry) {
     rateLimitMap.set(key, { count: 1, lastRequest: now });
     return true;
   }
 
-  // ========== window reset ==========
+  // window reset
   if (now - entry.lastRequest > windowMs) {
     rateLimitMap.set(key, { count: 1, lastRequest: now });
     return true;
   }
 
-  // ========== threshold check ==========
+  // threshold check
   if (entry.count >= limit) return false;
 
-  // ========== increment if under limit ==========
+  // increment if under limit
   entry.count++;
   return true;
+}
+
+export function getClientIp(req: Request) {
+  return (
+    req.headers.get("x-forwarded-for") ??
+    req.headers.get("x-real-ip") ??
+    "unknown"
+  );
 }

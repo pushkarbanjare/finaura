@@ -73,7 +73,7 @@ export default function CategoryPieChart({ categoryTotals }: any) {
               itemStyle={{
                 color: "#ffffff",
               }}
-              formatter={(value: number, name: string) => [`₹${value}`, name]}
+              formatter={(value, name) => [`₹${value ?? 0}`, name]}
             />
           </PieChart>
         </ResponsiveContainer>

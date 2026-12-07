@@ -19,11 +19,17 @@ async function getSmartCategory(item: string, merchant?: string, notes?: string)
   } catch (error) {
     console.error("Category save failed:", error);
   }
-
   return category;
 }
 
-// ========== add expense ==========
+async function getOwnedExpense(expenseId: string, userId: string) {
+  const expense = await Expense.findById(expenseId);
+  if (!expense) throw new AppError("Expense not found", 404);
+  if (expense.userId.toString() !== userId) throw new AppError("Unauthorized", 401);
+  return expense;
+}
+
+// add expense
 export async function addExpense(userId: string, data: any) {
   await connectDB();
 
@@ -42,37 +48,27 @@ export async function addExpense(userId: string, data: any) {
   return expense;
 }
 
-// ========== delete expense ==========
+// delete expense
 export async function deleteExpense(userId: string, expenseId: string) {
   await connectDB();
-
-  const expense = await Expense.findById(expenseId);
-  if (!expense) throw new AppError("Expense not found", 404);
-
-  if (expense.userId.toString() !== userId)
-    throw new AppError("Unauthorized", 401);
-
+  const expense = await getOwnedExpense(expenseId, userId);
   await expense.deleteOne();
 }
 
-// ========== list expense ==========
+// list expense
 export async function listExpense(userId: string) {
   await connectDB();
 
   return Expense.find({ userId }).sort({ date: -1 });
 }
 
-// ========== update expense ==========
+// update expense
 export async function updateExpense(userId: string, data: any) {
   await connectDB();
 
   const { expenseId, amount, item, merchant, notes, date } = data;
 
-  const expense = await Expense.findById(expenseId);
-  if (!expense) throw new AppError("Expense not found", 404);
-
-  if (expense.userId.toString() !== userId)
-    throw new AppError("Unauthorized", 401);
+  const expense = await getOwnedExpense(expenseId, userId);
 
   let category = expense.category;
   if (item || merchant || notes) {
@@ -91,6 +87,5 @@ export async function updateExpense(userId: string, data: any) {
   expense.category = category;
 
   await expense.save();
-
   return expense;
 }

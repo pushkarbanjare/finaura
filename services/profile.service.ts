@@ -2,7 +2,7 @@ import { connectDB } from "@/lib/db";
 import { AppError } from "@/lib/errors";
 import { User } from "@/models/User";
 
-// ========== get profile ==========
+// get profile
 export async function getProfile(userId: string) {
   await connectDB();
 
@@ -18,7 +18,7 @@ export async function getProfile(userId: string) {
   };
 }
 
-// ========== update profile ==========
+// update profile
 export async function updateProfile(userId: string, data: any) {
   await connectDB();
 

@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-// ========== update profile validation schema ==========
+// update profile validation schema
 export const updateProfileSchema = z.object({
   name: z.string().trim().min(1, "Name cannot be empty").optional(),
   salary: z.number().nonnegative("Salary must be ≥ 0").optional(),

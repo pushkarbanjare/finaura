@@ -6,7 +6,7 @@ export async function POST() {
     { status: 200 },
   );
 
-  // ========== removing cookies ==========
+  // removing cookies
   response.cookies.delete("session");
 
   return response;

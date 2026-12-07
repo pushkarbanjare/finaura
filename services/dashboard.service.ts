@@ -3,7 +3,19 @@ import { AppError } from "@/lib/errors";
 import { Expense } from "@/models/Expense";
 import { User } from "@/models/User";
 
-// ========== monthly summary data ==========
+function sumAmount(expenses: any[]) {
+  return expenses.reduce((sum, exp) => sum + exp.amount, 0);
+}
+
+function groupByCategory(expenses: any[]) {
+  const totals: Record<string, number> = {};
+  expenses.forEach((exp) => {
+    totals[exp.category] = (totals[exp.category] || 0) + exp.amount;
+  });
+  return totals;
+}
+
+// monthly summary data
 export async function getSummaryData(
   userId: string,
   month: number,
@@ -14,28 +26,24 @@ export async function getSummaryData(
   const user = await User.findById(userId);
   if (!user) throw new AppError("User not found", 404);
 
-  //   ========== data boundaries ==========
+  // data boundaries
   const firstDay = new Date(year, month, 1);
   const lastDay = new Date(year, month + 1, 0);
-
   const salary = user.salary ?? 0;
 
-  //   ========== expense within date range ==========
+  // expense within date range
   const expenses = await Expense.find({
     userId,
     date: { $gte: firstDay, $lte: lastDay },
   });
 
-  //   ========== data transformation ==========
-  const totalSpend = expenses.reduce((sum, exp) => sum + exp.amount, 0);
+  // data transformation
+  const totalSpend = sumAmount(expenses);
+  const categoryTotals = groupByCategory(expenses);
 
-  const categoryTotals: Record<string, number> = {};
   const dailySpend: Record<string, number> = {};
-
   expenses.forEach((exp) => {
-    categoryTotals[exp.category] =
-      (categoryTotals[exp.category] || 0) + exp.amount; // ========== group by category
-    const day = new Date(exp.date).getDate(); // ========== group by date
+    const day = new Date(exp.date).getDate();
     dailySpend[day] = (dailySpend[day] || 0) + exp.amount;
   });
 
@@ -53,8 +61,8 @@ export async function getSummaryData(
   };
 }
 
-// ========== insight engine ==========
-export async function getInsightsData(userId: string) {
+// insight engine
+export async function getInsightsData(userId: string, month: number, year: number) {
   await connectDB();
 
   const user = await User.findById(userId);
@@ -62,30 +70,28 @@ export async function getInsightsData(userId: string) {
 
   const { salary = 0, goalAmount = 0, goalYear = 0 } = user;
 
-  //   ========== timeframe ==========
-  const now = new Date();
-  const thisMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-  const lastMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-  const lastMonthEnd = new Date(now.getFullYear(), now.getMonth(), 0);
+  // timeframe
+  const thisMonthStart = new Date(year, month, 1);
+  const thisMonthEnd = new Date(year, month + 1, 0);
+  const lastMonthStart = new Date(year, month - 1, 1);
+  const lastMonthEnd = new Date(year, month, 0);
 
   const thisMonthExpenses = await Expense.find({
     userId,
-    date: { $gte: thisMonthStart, $lte: now },
+    date: { $gte: thisMonthStart, $lte: thisMonthEnd },
   });
-
   const lastMonthExpenses = await Expense.find({
     userId,
     date: { $gte: lastMonthStart, $lte: lastMonthEnd },
   });
 
-  const sum = (arr: any[]) => arr.reduce((total, exp) => total + exp.amount, 0);
-
-  const thisMonthSpend = sum(thisMonthExpenses);
-  const lastMonthSpend = sum(lastMonthExpenses);
+  const thisMonthSpend = sumAmount(thisMonthExpenses);
+  const lastMonthSpend = sumAmount(lastMonthExpenses);
+  const categoryTotals = groupByCategory(thisMonthExpenses);
 
   const insights: string[] = [];
 
-  //   ========== comparision ==========
+  // comparision
   if (lastMonthSpend > 0) {
     const change = ((thisMonthSpend - lastMonthSpend) / lastMonthSpend) * 100;
 
@@ -100,13 +106,7 @@ export async function getInsightsData(userId: string) {
     }
   }
 
-  //   ========== threshold alert ==========
-  const categoryTotals: Record<string, number> = {};
-  thisMonthExpenses.forEach((exp) => {
-    categoryTotals[exp.category] =
-      (categoryTotals[exp.category] || 0) + exp.amount;
-  });
-
+  // threshold alert
   for (const category in categoryTotals) {
     if (salary > 0 && categoryTotals[category] > salary * 0.3) {
       insights.push(
@@ -117,7 +117,7 @@ export async function getInsightsData(userId: string) {
     }
   }
 
-  //   ========== savings feedback ==========
+  // savings feedback
   const savings = salary - thisMonthSpend;
   if (savings >= 0) {
     insights.push(`You saved ₹${savings} this month. Good job!`);
@@ -125,11 +125,11 @@ export async function getInsightsData(userId: string) {
     insights.push(`You overspent this month by ₹${Math.abs(savings)}.`);
   }
 
-  //   ========== goal forecasting ==========
-  if (goalAmount > 0 && goalYear > now.getFullYear()) {
-    const yearsLeft = goalYear - now.getFullYear();
+  // goal forecasting
+  const realNow = new Date();
+  if (goalAmount > 0 && goalYear > realNow.getFullYear()) {
+    const yearsLeft = goalYear - realNow.getFullYear();
     const requiredMonthly = Math.round(goalAmount / (yearsLeft * 12));
-
     insights.push(
       `To achieve your goal of ₹${goalAmount} by ${goalYear}, you need to save approximately ₹${requiredMonthly} per month.`,
     );

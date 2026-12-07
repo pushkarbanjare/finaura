@@ -4,7 +4,7 @@ import { AppError, AuthError } from "@/lib/errors";
 import { User } from "@/models/User";
 import bcrypt from "bcryptjs";
 
-// ========== business logic of login route ==========
+// business logic of login route
 export async function loginUser(email: string, password: string) {
   await connectDB();
 
@@ -19,7 +19,7 @@ export async function loginUser(email: string, password: string) {
   return { user, token };
 }
 
-// ========== business logic of signup route ==========
+// business logic of signup route
 export async function signupUser(email: string, password: string) {
   await connectDB();
 

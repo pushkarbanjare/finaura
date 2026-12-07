@@ -27,7 +27,7 @@ export async function PUT(req: Request) {
     const body = updateProfileSchema.parse(await req.json());
 
     // ========== update profile logic ==========
-    const profile = updateProfile(userId, body);
+    const profile = await   updateProfile(userId, body);
 
     return NextResponse.json(
       { message: "Profile updated", profile },

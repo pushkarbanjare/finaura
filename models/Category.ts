@@ -1,9 +1,8 @@
 import { model, models, Schema } from "mongoose";
 
-// ========== schema definition of Category table ==========
 const CategorySchema = new Schema(
   {
-    keyword: {
+    lookupKey: {
       type: String,
       required: true,
       lowercase: true,
@@ -13,8 +12,8 @@ const CategorySchema = new Schema(
     },
     category: { type: String, required: true, trim: true },
   },
-  { timestamps: false },
+  { timestamps: true },
 );
 
-// ========== model defintion with serverless fix ==========
+// model defintion with serverless fix
 export const Category = models.Category || model("Category", CategorySchema);

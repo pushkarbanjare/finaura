@@ -32,7 +32,7 @@ export async function updateProfile(userId: string, data: any) {
       goalAmount: goalAmount ?? undefined,
       goalYear: goalYear ?? undefined,
     },
-    { new: true },
+    { returnDocument: "after" },
   )
     .select("-password")
     .lean();

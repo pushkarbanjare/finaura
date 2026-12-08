@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
+import { Menu, X } from "lucide-react";
+import { Button } from "@/components/ui/Button";
 
 type NavItem = {
   label: string;
@@ -26,21 +28,22 @@ export default function NavbarClient({ navItems }: { navItems: NavItem[] }) {
   return (
     <>
       {/* Desktop logout */}
-      <button
-        onClick={handleLogout}
-        className="hidden md:block rounded-md border border-foreground/20 px-4 py-1.5 text-sm hover:bg-foreground/5 transition"
-      >
+      <Button variant="secondary" className="hidden md:block" onClick={handleLogout}>
         Logout
-      </button>
+      </Button>
 
       {/* Mobile toggle */}
-      <button onClick={() => setOpen((p) => !p)} className="md:hidden text-2xl">
-        ☰
+      <button
+        onClick={() => setOpen((p) => !p)}
+        aria-label={open ? "Close menu" : "Open menu"}
+        className="md:hidden text-foreground/80 hover:text-foreground transition"
+      >
+        {open ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
       </button>
 
       {/* Mobile menu */}
       {open && (
-        <div className="absolute top-full left-0 w-full border-b border-foreground/10 bg-background px-6 py-4 md:hidden">
+        <div className="absolute top-full left-0 w-full border-b border-surface-border bg-popover shadow-xl px-6 py-4 md:hidden">
           <div className="flex flex-col gap-4">
             {navItems.map((item) => (
               <Link
@@ -57,12 +60,9 @@ export default function NavbarClient({ navItems }: { navItems: NavItem[] }) {
               </Link>
             ))}
 
-            <button
-              onClick={handleLogout}
-              className="rounded-md border border-foreground/20 py-2 text-sm hover:bg-foreground/20 transition"
-            >
+            <Button variant="secondary" className="w-full" onClick={handleLogout}>
               Logout
-            </button>
+            </Button>
           </div>
         </div>
       )}

@@ -1,5 +1,6 @@
 "use client";
 
+import { chartTooltipProps } from "@/lib/chartTheme";
 import {
   BarChart,
   Bar,
@@ -40,21 +41,7 @@ export default function MonthlyBarChart({ salary, totalSpend, savings }: any) {
             tickLine={false}
           />
 
-          <Tooltip
-            cursor={{ fill: "rgba(99,102,241,0.1)" }}
-            contentStyle={{
-              backgroundColor: "#020617",
-              border: "1px solid #334155",
-              fontSize: "12px",
-            }}
-            labelStyle={{
-              color: "#e5e7eb",
-              fontWeight: 500,
-            }}
-            itemStyle={{
-              color: "#ffffff",
-            }}
-          />
+          <Tooltip {...chartTooltipProps} />
 
           <defs>
             <linearGradient id="barGradient" x1="0" y1="0" x2="0" y2="1">

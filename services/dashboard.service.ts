@@ -61,6 +61,41 @@ export async function getSummaryData(
   };
 }
 
+// cumulative savings toward the goal, since the user's first tracked expense
+export async function getGoalProgress(userId: string, month: number, year: number) {
+  await connectDB();
+
+  const user = await User.findById(userId);
+  if (!user) throw new AppError("User not found", 404);
+
+  const salary = user.salary ?? 0;
+  const selectedMonthEnd = new Date(year, month + 1, 0);
+
+  const firstExpense = await Expense.findOne({ userId }).sort({ date: 1 });
+  if (!firstExpense) {
+    return { cumulativeSavings: 0 };
+  }
+
+  const startDate = new Date(firstExpense.date);
+  const startMonthStart = new Date(startDate.getFullYear(), startDate.getMonth(), 1);
+
+  const expensesTillSelectedMonth = await Expense.find({
+    userId,
+    date: { $gte: startMonthStart, $lte: selectedMonthEnd },
+  });
+
+  const totalSpendTillNow = sumAmount(expensesTillSelectedMonth);
+
+  const monthsElapsed = Math.max(
+    1,
+    (year - startDate.getFullYear()) * 12 + (month - startDate.getMonth()) + 1,
+  );
+
+  const cumulativeSavings = salary * monthsElapsed - totalSpendTillNow;
+
+  return { cumulativeSavings };
+}
+
 // insight engine
 export async function getInsightsData(userId: string, month: number, year: number) {
   await connectDB();

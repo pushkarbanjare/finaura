@@ -15,7 +15,7 @@ export default async function Navbar() {
   if (!session) return null;
 
   return (
-    <nav className="sticky top-0 z-50 border-b border-foreground/10 bg-background">
+    <nav className="sticky top-0 z-50 border-b border-surface-border bg-surface backdrop-blur-md">
       <div className="flex items-center justify-between px-6 py-4">
         {/* Branding */}
         <Link href="/dashboard" className="font-heading text-2xl font-semibold">

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getUserIdFromSession } from "@/lib/auth/session";
-import { getInsightsData, getSummaryData } from "@/services/dashboard.service";
+import { getGoalProgress, getInsightsData, getSummaryData } from "@/services/dashboard.service";
 import { getProfile } from "@/services/profile.service";
 import { AppError, handleApiError } from "@/lib/errors";
 
@@ -18,10 +18,11 @@ export async function GET(req: Request) {
     const year = Number(searchParams.get("year") ?? now.getFullYear());
 
     // parallel service calls
-    const [profile, summary, insightsData] = await Promise.all([
+    const [profile, summary, insightsData, goalProgress] = await Promise.all([
       getProfile(userId),
       getSummaryData(userId, month, year),
       getInsightsData(userId, month, year),
+      getGoalProgress(userId, month, year),
     ]);
 
     // transform response
@@ -32,6 +33,7 @@ export async function GET(req: Request) {
       salary: summary.salary,
       totalSpend: summary.totalSpend,
       savings: summary.savings,
+      cumulativeSavings: goalProgress.cumulativeSavings,
       categoryTotals: summary.categoryTotals,
       dailySpend: summary.dailySpend,
       insights: insightsData.insights,

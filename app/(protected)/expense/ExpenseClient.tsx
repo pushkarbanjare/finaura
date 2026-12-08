@@ -1,6 +1,12 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
+import { toast } from "sonner";
+import { Card } from "@/components/ui/Card";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Receipt } from "lucide-react";
 
 type Expense = {
   _id: string;
@@ -25,10 +31,7 @@ export default function ExpenseClient({
   const [merchant, setMerchant] = useState("");
   const [notes, setNotes] = useState("");
   const [date, setDate] = useState("");
-
   const [loading, setLoading] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
 
   // edit state
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -40,17 +43,6 @@ export default function ExpenseClient({
     date: "",
   });
 
-  useEffect(() => {
-    if (!message && !error) return;
-
-    const timer = setTimeout(() => {
-      setMessage(null);
-      setError(null);
-    }, 3000); // 3 seconds
-
-    return () => clearTimeout(timer);
-  }, [message, error]);
-
   async function reload() {
     const res = await fetch("/api/expense/list");
     const data = await res.json();
@@ -60,17 +52,13 @@ export default function ExpenseClient({
   async function handleAdd(e: React.FormEvent) {
     e.preventDefault();
 
-    // reset messages
-    setError(null);
-    setMessage(null);
-
     if (!amount || Number(amount) <= 0) {
-      setError("Please enter a valid amount");
+      toast.error("Please enter a valid amount");
       return;
     }
 
     if (!item.trim()) {
-      setError("Please enter an item name");
+      toast.error("Please enter an item name");
       return;
     }
 
@@ -92,7 +80,7 @@ export default function ExpenseClient({
       const data = await res.json();
 
       if (!res.ok) {
-        setError(data.error || "Failed to add expense");
+        toast.error(data.error || "Failed to add expense");
         return;
       }
 
@@ -102,10 +90,10 @@ export default function ExpenseClient({
       setNotes("");
       setDate("");
 
-      setMessage("Expense added successfully");
+      toast.success("Expense added successfully");
       reload();
     } catch {
-      setError("Network error. Please try again.");
+      toast.error("Network error. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -159,107 +147,57 @@ export default function ExpenseClient({
     <div className="mx-auto max-w-6xl px-4 pb-10 space-y-4">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-5">
         {/* add expense form */}
-        <div className="rounded-xl border border-white/10 bg-white/5 backdrop-blur-md p-5 shadow-lg shadow-indigo-500/10">
+        <Card className="p-5 shadow-lg shadow-indigo-500/10">
           <h2 className="text-lg font-semibold mb-4 text-white">Add Expense</h2>
-
-          {message && (
-            <p className="rounded-md bg-green-500/10 text-green-400 px-3 py-2 text-sm border border-green-500/20">
-              {message}
-            </p>
-          )}
-
-          {error && (
-            <div className="rounded-md bg-red-500/10 text-red-400 px-3 py-2 text-sm border border-red-500/20">
-              {error}
-            </div>
-          )}
 
           <form
             onSubmit={handleAdd}
             className="flex flex-col gap-3 text-sm pt-3"
           >
-            <input
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              placeholder="Amount"
-              className="rounded-md border border-white/10 bg-white/5 px-3 py-2 text-white outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-400/40 transition"
-            />
-            <input
-              value={item}
-              onChange={(e) => setItem(e.target.value)}
-              placeholder="Item"
-              className="rounded-md border border-white/10 bg-white/5 px-3 py-2 text-white outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-400/40 transition"
-            />
-            <input
-              value={merchant}
-              onChange={(e) => setMerchant(e.target.value)}
-              placeholder="Merchant (optional)"
-              className="rounded-md border border-white/10 bg-white/5 px-3 py-2 text-white outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-400/40 transition"
-            />
-            <input
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="Notes (optional)"
-              className="rounded-md border border-white/10 bg-white/5 px-3 py-2 text-white outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-400/40 transition"
-            />
-            <input
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              className="rounded-md border border-white/10 bg-white/5 px-3 py-2 text-white outline-none focus:border-indigo-400 focus:ring-1 focus:ring-indigo-400/40 transition"
-            />
+            <Input value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Amount" />
+            <Input value={item} onChange={(e) => setItem(e.target.value)} placeholder="Item" />
+            <Input value={merchant} onChange={(e) => setMerchant(e.target.value)} placeholder="Merchant (optional)" />
+            <Input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Notes (optional)" />
+            <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
 
-            <button
-              disabled={loading}
-              className="rounded-md bg-indigo-500/80 py-2 text-sm text-white hover:bg-indigo-500 transition shadow-md shadow-indigo-500/30 disabled:opacity-50"
-            >
-              {loading ? "Adding..." : "Add Expense"}
-            </button>
+            <Button disabled={loading}>{loading ? "Adding..." : "Add Expense"}</Button>
           </form>
-        </div>
+        </Card>
 
         {/* expense list */}
-        <div className="md:col-span-2 rounded-xl border border-white/10 bg-white/5 backdrop-blur-md p-5 flex flex-col shadow-lg shadow-indigo-500/10">
+        <Card className="md:col-span-2 p-5 flex flex-col shadow-lg shadow-indigo-500/10">
           <h2 className="text-lg font-semibold mb-4 text-white">
             Your Expenses
           </h2>
 
-          <div className="flex-1 max-h-[520px] overflow-y-auto pr-2 space-y-3">
+          <div className="flex-1 max-h-[520px] overflow-y-auto pr-2 divide-y divide-surface-border">
             {expenses.length === 0 ? (
-              <div className="flex h-full items-center justify-center text-sm text-white/40 text-center px-6">
-                No expenses found yet. <br />
-                Add your first expense to see it here.
-              </div>
+              <EmptyState
+                icon={Receipt}
+                title="No expenses found yet"
+                description="Add your first expense to see it here."
+              />
             ) : (
               expenses.map((exp) => (
-                <div
-                  key={exp._id}
-                  className="rounded-lg border border-white/10 bg-black/50 p-4 backdrop-blur-sm"
-                >
+                <div key={exp._id} className="py-4 first:pt-0">
                   <div className="flex justify-between items-start gap-4">
                     <div>
-                      <p className="text-base font-medium">
+                      <p className="text-base font-medium text-foreground">
                         ₹{exp.amount} · {exp.item}
                       </p>
-                      <p className="text-xs text-white/60 mt-1">
+                      <p className="text-xs text-foreground/60 mt-1">
                         {exp.category}
                         {exp.date && ` · ${exp.date.slice(0, 10)}`}
                       </p>
                     </div>
 
                     <div className="flex gap-2 text-xs">
-                      <button
-                        onClick={() => startEdit(exp)}
-                        className="rounded-md border border-white/20 px-2 py-1 text-white/80 hover:bg-white/10 transition"
-                      >
+                      <Button variant="secondary" className="px-2 py-1 text-xs" onClick={() => startEdit(exp)}>
                         Edit
-                      </button>
-                      <button
-                        onClick={() => handleDelete(exp._id)}
-                        className="rounded-md border border-red-500/30 px-2 py-1 text-red-400 hover:bg-red-500/10 transition"
-                      >
+                      </Button>
+                      <Button variant="danger" className="px-2 py-1 text-xs" onClick={() => handleDelete(exp._id)}>
                         Delete
-                      </button>
+                      </Button>
                     </div>
                   </div>
 
@@ -268,57 +206,40 @@ export default function ExpenseClient({
                       onSubmit={handleUpdate}
                       className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm"
                     >
-                      <input
+                      <Input
                         value={editForm.amount}
-                        onChange={(e) =>
-                          setEditForm({ ...editForm, amount: e.target.value })
-                        }
+                        onChange={(e) => setEditForm({ ...editForm, amount: e.target.value })}
                         placeholder="Amount"
-                        className="rounded-md border border-foreground/20 bg-background px-2 py-1"
                       />
-                      <input
+                      <Input
                         value={editForm.item}
-                        onChange={(e) =>
-                          setEditForm({ ...editForm, item: e.target.value })
-                        }
+                        onChange={(e) => setEditForm({ ...editForm, item: e.target.value })}
                         placeholder="Item"
-                        className="rounded-md border border-foreground/20 bg-background px-2 py-1"
                       />
-                      <input
+                      <Input
                         value={editForm.merchant}
-                        onChange={(e) =>
-                          setEditForm({ ...editForm, merchant: e.target.value })
-                        }
+                        onChange={(e) => setEditForm({ ...editForm, merchant: e.target.value })}
                         placeholder="Merchant"
-                        className="rounded-md border border-foreground/20 bg-background px-2 py-1"
                       />
-                      <input
+                      <Input
                         value={editForm.notes}
-                        onChange={(e) =>
-                          setEditForm({ ...editForm, notes: e.target.value })
-                        }
+                        onChange={(e) => setEditForm({ ...editForm, notes: e.target.value })}
                         placeholder="Notes"
-                        className="rounded-md border border-foreground/20 bg-background px-2 py-1"
                       />
-                      <input
+                      <Input
                         type="date"
                         value={editForm.date}
-                        onChange={(e) =>
-                          setEditForm({ ...editForm, date: e.target.value })
-                        }
-                        className="rounded-md border border-foreground/20 bg-background px-2 py-1"
+                        onChange={(e) => setEditForm({ ...editForm, date: e.target.value })}
                       />
 
-                      <button className="sm:col-span-2 mt-1 rounded-md bg-indigo-500/80 py-1 text-white hover:bg-indigo-500 transition shadow-md shadow-indigo-500/30">
-                        Save Changes
-                      </button>
+                      <Button className="sm:col-span-2 mt-1">Save Changes</Button>
                     </form>
                   )}
                 </div>
               ))
             )}
           </div>
-        </div>
+        </Card>
       </div>
     </div>
   );

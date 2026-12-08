@@ -1,8 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { toast } from "sonner";
 import MonthlyBarChart from "@/components/charts/BarChart";
 import CategoryPieChart from "@/components/charts/PieChart";
+import { Card } from "@/components/ui/Card";
+import { Button } from "@/components/ui/Button";
 
 type Props = {
   userName: string;
@@ -31,15 +34,26 @@ export default function DashboardClient({
   async function applyFilter() {
     setLoading(true);
 
-    const res = await fetch(`/api/dashboard?month=${month}&year=${year}`);
-    const data = await res.json();
+    try {
+      const res = await fetch(`/api/dashboard?month=${month}&year=${year}`);
+      const data = await res.json();
 
-    setSummary(data);
-    setInsights(data.insights ?? []);
-    setLoading(false);
+      if (!res.ok) {
+        toast.error(data.error || "Failed to load dashboard data");
+        return;
+      }
+
+      setSummary(data);
+      setInsights(data.insights ?? []);
+    } catch {
+      toast.error("Network error. Please try again.");
+    } finally {
+      setLoading(false);
+    }
   }
 
   const hasData = summary?.totalSpend > 0;
+  const isGoalComplete = !!goalAmount && summary?.cumulativeSavings >= goalAmount;
 
   return (
     <div className="mx-auto max-w-6xl px-4 pb-10 space-y-4">
@@ -49,11 +63,11 @@ export default function DashboardClient({
       </h1>
 
       {/* Filters */}
-      <div className="flex flex-wrap gap-3 text-sm">
+      <div className="flex flex-col sm:flex-row flex-wrap gap-3 text-sm">
         <select
           value={month}
           onChange={(e) => setMonth(Number(e.target.value))}
-          className="rounded-md border border-foreground/20 bg-background px-3 py-2"
+          className="rounded-md border border-foreground/20 bg-background px-3 py-2 w-full sm:w-auto"
         >
           {Array.from({ length: 12 }).map((_, i) => (
             <option key={i} value={i}>
@@ -65,7 +79,7 @@ export default function DashboardClient({
         <select
           value={year}
           onChange={(e) => setYear(Number(e.target.value))}
-          className="rounded-md border border-foreground/20 bg-background px-3 py-2"
+          className="rounded-md border border-foreground/20 bg-background px-3 py-2 w-full sm:w-auto"
         >
           {[2024, 2025, 2026].map((y) => (
             <option key={y} value={y}>
@@ -74,12 +88,9 @@ export default function DashboardClient({
           ))}
         </select>
 
-        <button
-          onClick={applyFilter}
-          className="rounded-md bg-indigo-500/90 px-4 py-2 text-sm text-white hover:bg-indigo-500 transition shadow-md shadow-indigo-500/30"
-        >
+        <Button onClick={applyFilter} disabled={loading}>
           {loading ? "Loading..." : "Apply"}
-        </button>
+        </Button>
       </div>
 
       {!hasData ? (
@@ -90,22 +101,22 @@ export default function DashboardClient({
         <>
           {/* charts */}
           <div className="flex flex-col lg:flex-row gap-6">
-            <div className="min-h-80 lg:h-80 flex-1 rounded-xl border border-white/10 bg-white/5 backdrop-blur-md p-4 shadow-lg shadow-indigo-500/10 overflow-y-auto">
+            <Card className="min-h-80 lg:h-80 flex-1 p-4 shadow-lg shadow-indigo-500/10 overflow-y-auto">
               <CategoryPieChart categoryTotals={summary.categoryTotals} />
-            </div>
+            </Card>
 
-            <div className="min-h-80 lg:h-80 flex-1 rounded-xl border border-white/10 bg-white/5 backdrop-blur-md p-4 shadow-lg shadow-indigo-500/10">
+            <Card className="min-h-80 lg:h-80 flex-1 p-4 shadow-lg shadow-indigo-500/10">
               <MonthlyBarChart
                 salary={summary.salary}
                 totalSpend={summary.totalSpend}
                 savings={summary.savings}
               />
-            </div>
+            </Card>
           </div>
 
           {/* summary & insights */}
           <div className="flex flex-col lg:flex-row gap-6">
-            <div className="flex-1 rounded-xl border border-white/10 bg-white/5 backdrop-blur-md p-4 shadow-lg shadow-indigo-500/10">
+            <Card className="flex-1 p-4 shadow-lg shadow-indigo-500/10">
               <h2 className="text-lg font-semibold mb-3 text-white">Summary</h2>
 
               <div className="space-y-2 text-sm">
@@ -123,27 +134,34 @@ export default function DashboardClient({
                 </div>
               </div>
 
-              {goalAmount && summary.savings >= 0 && (
+              {goalAmount && summary.cumulativeSavings >= 0 && (
                 <div className="mt-4">
                   <p className="text-sm mb-1">
-                    Goal Progress: ₹{summary.savings} / ₹{goalAmount}
+                    Goal Progress: ₹{summary.cumulativeSavings} / ₹{goalAmount}
                   </p>
                   <div className="h-2 w-full rounded-full bg-foreground/10">
                     <div
-                      className="h-full rounded-full bg-foreground transition-all"
+                      className={`h-full rounded-full transition-all ${
+                        isGoalComplete ? "bg-green-500" : "bg-accent"
+                      }`}
                       style={{
                         width: `${Math.min(
-                          (summary.savings / goalAmount) * 100,
+                          (summary.cumulativeSavings / goalAmount) * 100,
                           100,
                         )}%`,
                       }}
                     />
                   </div>
+                  {isGoalComplete && (
+                    <p className="text-xs text-green-400 mt-1">
+                      Goal accomplished!
+                    </p>
+                  )}
                 </div>
               )}
-            </div>
+            </Card>
 
-            <div className="flex-1 rounded-xl border border-white/10 bg-white/5 backdrop-blur-md p-4 shadow-lg shadow-indigo-500/10">
+            <Card className="flex-1 p-4 shadow-lg shadow-indigo-500/10">
               <h2 className="text-lg font-semibold mb-3 text-white">
                 Insights
               </h2>
@@ -158,7 +176,7 @@ export default function DashboardClient({
                   No insights available.
                 </p>
               )}
-            </div>
+            </Card>
           </div>
         </>
       )}

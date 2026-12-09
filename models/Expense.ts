@@ -7,10 +7,11 @@ const ExpenseSchema = new Schema(
     item: { type: String, required: true },
     merchant: { type: String, default: "" },
     notes: { type: String, default: "" },
-    date: { type: Date, default: Date.now() },
+    date: { type: Date, default: Date.now },
     category: { type: String, default: "Uncategorized" },
+    status: { type: String, enum: ["PENDING", "COMPLETED"], default: "PENDING" },
   },
-  { timestamps: false },
+  { timestamps: true },
 );
 
 // model defintion with serverless fix

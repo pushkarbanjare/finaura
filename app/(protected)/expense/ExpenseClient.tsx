@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
@@ -16,6 +16,7 @@ type Expense = {
   notes?: string;
   date?: string;
   category: string;
+  status?: string;
 };
 
 export default function ExpenseClient({
@@ -48,6 +49,17 @@ export default function ExpenseClient({
     const data = await res.json();
     setExpenses(data.expenses ?? []);
   }
+
+  useEffect(() => {
+    const hasPending = expenses.some((exp) => exp.status === "PENDING");
+    if (!hasPending) return;
+
+    const interval = setInterval(() => {
+      reload();
+    }, 3000);
+
+    return () => clearInterval(interval);
+  }, [expenses]);
 
   async function handleAdd(e: React.FormEvent) {
     e.preventDefault();
@@ -187,6 +199,9 @@ export default function ExpenseClient({
                       </p>
                       <p className="text-xs text-foreground/60 mt-1">
                         {exp.category}
+                        {exp.status === "PENDING" && (
+                          <span className="text-accent-foreground"> · categorizing…</span>
+                        )}
                         {exp.date && ` · ${exp.date.slice(0, 10)}`}
                       </p>
                     </div>

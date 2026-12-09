@@ -3,6 +3,7 @@ import { connectDB } from "@/lib/db";
 import { AppError } from "@/lib/errors";
 import { Category } from "@/models/Category";
 import { Expense } from "@/models/Expense";
+import { getRedisClient } from "@/lib/redis";
 
 async function getSmartCategory(item: string, merchant?: string, notes?: string) {
   const keyword = normalizeInput(item, merchant, notes);
@@ -45,6 +46,21 @@ export async function addExpense(userId: string, data: any) {
     category,
   });
 
+  try {
+    const redis = getRedisClient();
+    await redis.rpush(
+      "expense-category-jobs",
+      JSON.stringify({
+        expenseId: expense._id.toString(),
+        item: expense.item,
+        merchant: expense.merchant,
+        notes: expense.notes,
+      }),
+    );
+  } catch (error) {
+    console.error("Failed to queue expense for categorization:", error);
+  }
+
   return expense;
 }
 
@@ -70,8 +86,10 @@ export async function updateExpense(userId: string, data: any) {
 
   const expense = await getOwnedExpense(expenseId, userId);
 
+  const descriptionChanged = !!(item || merchant || notes);
+
   let category = expense.category;
-  if (item || merchant || notes) {
+  if (descriptionChanged) {
     category = await getSmartCategory(
       item ?? expense.item,
       merchant ?? expense.merchant,
@@ -85,7 +103,28 @@ export async function updateExpense(userId: string, data: any) {
   expense.notes = notes ?? expense.notes;
   expense.date = date ? new Date(date) : expense.date;
   expense.category = category;
+  if (descriptionChanged) {
+    expense.status = "PENDING";
+  }
 
   await expense.save();
+
+  if (descriptionChanged) {
+    try {
+      const redis = getRedisClient();
+      await redis.rpush(
+        "expense-category-jobs",
+        JSON.stringify({
+          expenseId: expense._id.toString(),
+          item: expense.item,
+          merchant: expense.merchant,
+          notes: expense.notes,
+        }),
+      );
+    } catch (error) {
+      console.error("Failed to queue expense for re-categorization:", error);
+    }
+  }
+
   return expense;
 }

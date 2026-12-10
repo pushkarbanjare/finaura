@@ -1,38 +1,61 @@
 # FinAura
-An AI-powered personal finance platform that automates expense tracking, budgeting, and transaction categorization using an asynchronous Redis-Spring Boot processing pipeline.
 
-**Live Demo: https://finaura-app.vercel.app/**
+A full-stack personal finance tracker that helps you log expenses, monitor savings goals, and see where your money goes with expense categorization powered by an LLM through a dedicated microservice.
 
-## PROBLEM STATEMENT
-Managing personal expenses manually is repetitive and time-consuming. Traditional expense trackers require users to categorize every transaction themselves and often provide limited insights into spending behavior.
+**Live at:** [***FinAura***](https://finaura-app.vercel.app/)
 
-## SOLUTION
-FinAura automates expense management by combining intelligent categorization, real-time analytics, and asynchronous AI processing.
-- Automatically categorizes expenses into financial buckets.
-- Tracks monthly budgets and spending patterns.
-- Visualizes expense distribution and monthly trends.
-- Minimizes AI cost using multi-layer caching.
+## Features
 
-## ARCHITECTURE
-`User -> Next.js Frontend -> Node.js APIs -> MongoDB (Expense saved as PROCESSING) -> Redis Queue (Upstash) -> Spring Boot Worker -> File Cache -> MongoDB Cache -> Groq LLM -> MongoDB Updated (COMPLETED) -> Frontend Auto Refresh`
+- JWT-based authentication (signup, login, demo account)
+- Expense tracking - add, edit, delete, and filter by date/category
+- Automatic expense categorization via a Groq LLM, processed asynchronously through a separate microservice
+- Realtime-feeling UI updates (self-terminating polling) - no manual refresh needed once categorization completes
+- Dashboard with monthly spend breakdown and cumulative savings-goal progress
+- Responsive design with a custom design-token-based UI system (dark theme, toast notifications)
 
-## KEY FEATURES
-- AI-powered automatic expense categorization.
-- Budget tracking with monthly spending insights.
-- Interactive dashboards using Recharts.
-- Background processing using Redis and Spring Boot.
-- Cache-first categorization to minimize expensive LLM calls.
-- Optimized MongoDB aggregation pipelines for fast dashboard loading.
+## Tech Stack
 
-## TECH STACK
-- **Frontend**: Next.js, Tailwind CSS, Recharts
-- **Backend**: Node.js, Spring Boot, MongoDB, Redis (Upstash)
-- **AI**: Groq LLM, Rule-based File Cache, MongoDB Cache
-- **Security**: JWT, Bcrypt, HTTP-only Cookies, Rate Limiting
+- **Framework:** Next.js 16 (App Router), React 19, TypeScript
+- **Styling:** Tailwind CSS v4
+- **Database:** MongoDB (via Mongoose)
+- **Auth:** JWT
+- **Notifications:** sonner
+- **Icons:** lucide-react
+- **Queue:** Redis (ioredis) which pushes categorization jobs to [***finaura-service***](https://github.com/pushkarbanjare/finaura-service)
+- **Deployment:** Vercel
 
-## FUTURE IMPROVEMENTS
-- OCR-based receipt scanning
-- AI-powered spending recommendations
-- Recurring expense detection
-- Multi-currency support
-- Exportable financial reports
+## Architecture
+
+FinAura is the producer side of a two-service system:
+
+1. User adds/edits an expense, FinAura saves it to MongoDB with `status: PENDING` and pushes a job to a Redis queue.
+2. [***finaura-service***](https://github.com/pushkarbanjare/finaura-service) (a separate Spring Boot microservice) consumes the job, calls a Groq LLM to determine the correct category, and writes the result back to MongoDB with `status: COMPLETED`.
+3. FinAura's UI polls in the background only while an expense is still pending, and updates automatically once the category resolves hence not requiring page to refresh.
+
+## Getting Started
+
+```bash
+git clone https://github.com/pushkarbanjare/finaura.git
+cd finaura
+npm install
+```
+
+Create a `.env.local` file with:
+```
+MONGODB_URI=
+JWT_SECRET=
+REDIS_HOST=
+REDIS_PORT=
+REDIS_PASSWORD=
+```
+
+Then run:
+```bash
+npm run dev
+```
+
+**Note:** expense categorization requires [***finaura-service***](https://github.com/pushkarbanjare/finaura-service) to also be running and pointed at the same Redis instance.
+
+## Related
+
+[***finaura-service***](https://github.com/pushkarbanjare/finaura-service): the Java/Spring Boot microservice that handles LLM-based expense categorization for this app.
